@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Serializer","description":"","frontmatter":{},"headers":[],"relativePath":"serializer.md","filePath":"serializer.md"}`),a=n({name:`serializer.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",26)]])}]]);export{i as __pageData,a as default};

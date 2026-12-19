@@ -1,119 +1,39 @@
 # Tracker API
 
-## Concept
+Create a tracker on a root Mosx model. `Mosx.getTracker(child)` finds the tracker for a node in that model’s ownership tree.
 
-Tracker instance can be created only to root node (Mosx object) of state tree, then it will be avalible in all child nodes. Only one tracker can be created for state.
-
-## Create tracker
 ```ts
-// create new tracker
-const tracker = Mosx.createTracker(state, { serializer, reversible })
-```
+import { Mosx, SchemaSerializer, mx } from "mosx"
 
-The following parameters can be used:
-```ts
-export interface IMosxTrackerParams {
-  serializer?: any
-  reversible?: boolean
-  privateMapValuePatch?: boolean
+@mx.Object
+class State {
+  @mx n = 0
 }
+
+const state = new State()
+const tracker = Mosx.createTracker(state, { serializer: SchemaSerializer })
+const view = { tags: ["player-1"], reversible: true }
+const stop = tracker.onPatch((patch, object, root) => {
+  // The receiving client applies patch.encoded after installing its snapshot.
+}, view)
+const snapshot = tracker.snapshot(view)
+state.n = 1
+stop()
 ```
 
-Set ```reversible``` as true if you need to get oldValue in JsonPatch:
-```ts
-export interface IEncodedJsonPatch {
-  op: "replace" | "remove" | "add"
-  path: Path
-  value?: any // value is not available for remove operations
-  oldValue?: any // only if reversible enabled
-}
-```
+Without a serializer, `snapshot()` returns the projected state and `onPatch()` emits raw JSON patches. With `SchemaSerializer`, `snapshot()` returns a `Buffer`, and each `onPatch()` callback receives an encoded patch with its own backing store. The callback also receives the live changed object and root model. Patch values have type `unknown` and can be narrowed by inspecting each value. Treat live model references as state when working inside a callback.
 
-Set ```serializer``` if you need to get encoded patch in JsonPatch:
-```ts
-export interface IEncodedJsonPatch {
-  op: "replace" | "remove" | "add"
-  path: Path
-  value?: any // value is not available for remove operations
-  oldValue?: any // only if reversible enabled
-  encoded?: Buffer // only if serializer set
-}
-```
-::: info
-Read more about [serializer](/mosx/serializer.html)
-:::
+## View options
 
-Set ```privateMapValuePatch``` if you need to get patches for hidden map items as undefined
+| Option | Effect |
+| --- | --- |
+| `tags` | Grants access to matching private fields and objects. |
+| `spy` | Includes private state regardless of tags. |
+| `reversible` | Includes `oldValue` where available. Defaults to the tracker’s setting. |
+| `filter` | Selects operations for raw or stateless subscriptions. Stateful encoded subscribers require the full ordered stream. |
 
-## Get tracker
+Use matching view options across a subscription and its snapshot. Install that snapshot before replaying the view’s subsequent frames in order. `onPatch()` returns a disposer for that subscription. `tracker.dispose()` closes all subscriptions and detaches the tracker.
 
-Get tracker from any node of state tree:
-```ts
-  const player = state.players[0]
+## Batches
 
-  // get existing tracker
-  const tracker = Mosx.getTracker(player)
-```
-
-## tracker.snapshot
-
-Return serialized snapshot if serialized is defined, if not - return Mosx.getSnapshot
-```ts
-  snapshot(params: IMosxSnapshotParams) {
-    const snapshot = Mosx.getSnapshot(this.root, params && params.tags)
-    return this.serializer 
-      ? this.serializer.encodeSnapshot(snapshot) 
-      : snapshot
-  }
-```
-
-```ts
-export interface IMosxSnapshotParams {
-  tags?: string | string[]
-  spy?: boolean
-}
-```
-
-Set access ```tags``` parameter to get snapshot with private objects/properties.
-
-Set ```spy``` as true if you need to get full snapshot including all private objects/properties
-
-## tracker.onPatch
-
-```ts
-onPatch (listener: MosxPatchListener<T>, params?: IMosxPatchParams) => IDisposer
-```
-Use ```onPatch``` method to add listener for state stree change. 
-
-The following parameters can be used:
-```ts
-export interface IMosxPatchParams {
-  tags?: string | string[]
-  filter?: JsonPatchOp | JsonPatchOp[]
-  reversible?: boolean
-  spy?: boolean
-}
-```
-
-Set access ```tags``` parameter to recieve patches for private objects/properties.
-
-Set ```filter``` parameter to any operations ("add", "replace", "remove") fo recieve patches for choosen operations.
-
-Set ```reversible``` as true if you need to get oldValue in JsonPatch:
-```ts
-export interface IReversibleJsonPatch {
-  op: "replace" | "remove" | "add"
-  path: Path
-  value?: any // value is not available for remove operations
-  oldValue?: any // only if reversible enabled
-}
-```
-Set ```spy``` as true if you need to recieve all patches including private objects/properties
-
-### tracker.dispose
-
-```ts
-  dispose(): void
-```
-
-Dispose tracker.
+`onPatchBatch()` and `snapshotBatch()` use a separate encoded stream. `tracker.batch(fn)` groups its ordered operations until the outermost batch completes. Existing `onPatch()` callbacks still receive individual operations. Use `Mosx.batch(fn)` when computed values need to be coalesced across synchronous writes. [Encoded batch example](batch-delivery.md)

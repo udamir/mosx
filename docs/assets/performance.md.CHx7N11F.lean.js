@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Performance","description":"","frontmatter":{},"headers":[],"relativePath":"performance.md","filePath":"performance.md"}`),a=n({name:`performance.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",31)]])}]]);export{i as __pageData,a as default};

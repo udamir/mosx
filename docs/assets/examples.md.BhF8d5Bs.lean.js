@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Replicate a moving player","description":"","frontmatter":{},"headers":[],"relativePath":"examples.md","filePath":"examples.md"}`),a=n({name:`examples.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",12)]])}]]);export{i as __pageData,a as default};

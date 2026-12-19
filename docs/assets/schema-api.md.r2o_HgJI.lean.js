@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Schema builder API","description":"","frontmatter":{},"headers":[],"relativePath":"schema-api.md","filePath":"schema-api.md"}`),a=n({name:`schema-api.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",24)]])}]]);export{i as __pageData,a as default};

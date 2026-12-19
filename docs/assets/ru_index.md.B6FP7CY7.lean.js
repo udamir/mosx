@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Mosx","description":"","frontmatter":{},"headers":[],"relativePath":"ru/index.md","filePath":"ru/index.md"}`),a=n({name:`ru/index.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",3)]])}]]);export{i as __pageData,a as default};

@@ -1,5 +1,7 @@
 # Примеры
 
+> Для Mosx 1.0 используйте [актуальную документацию](/examples). Ниже сохранена справка для версии 0.8.
+
 ## Magx example projects
 The easiest way to try out MosX is using the [magx-examples](https://github.com/udamir/magx-examples):
 ```

@@ -1,5 +1,9 @@
-import { IReversibleJsonPatch, mx, Mosx } from '../index'
-import { MosxTester } from '../src/tester'
+import { expect } from "vite-plus/test"
+import { legacySequence } from "./legacy-sequence"
+import { IReversibleJsonPatch, mx, Mosx } from '../src/index'
+import { MosxTester } from './helpers/tester'
+
+const { describe, test } = legacySequence()
 
 @mx.Object
 class Public {
@@ -281,7 +285,7 @@ describe("Replace observable property to trigger computed property", () => {
   }).run(unhandledTest)
 })
 
-const view1 = Mosx.getSnapshot(state, "1")
+const view1 = Mosx.getSnapshot(state, "1") as Record<string, unknown> & { prop1: Record<string, unknown> }
 
 describe("Snapshot of state for client1", () => {
   test(`should not have private/observable properties`, () => {
@@ -295,7 +299,7 @@ describe("Snapshot of state for client1", () => {
   })
 })
 
-const view2 = Mosx.getSnapshot(state, "123")
+const view2 = Mosx.getSnapshot(state, "123") as Record<string, unknown> & { prop1: Record<string, unknown> }
 
 describe("Snapshot of state for client2", () => {
   test(`should have private properties and not have observable properties`, () => {

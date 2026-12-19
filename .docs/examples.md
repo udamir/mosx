@@ -1,84 +1,66 @@
-# Examples
+# Replicate a moving player
 
-## Magx example projects
-The easiest way to try out MosX is using the [magx-examples](https://github.com/udamir/magx-examples):
-```
-git clone https://github.com/udamir/magx-examples.git
-cd magx-examples
-npm install
-```
+These examples run in one process so you can inspect both sides. In a networked game, send the snapshot first and forward subsequent frames over an ordered connection. Run each example independently.
 
-To run the MagX server, run ```npm start```
+## Keep every move
 
-## Basic state example
+Install `mosx` and `patchpack` when you import the decoder directly. This example uses a schema on the server and a plain object on the client.
 
-1. Install magx and mosx packages:
-```
-npm install --save mosx
-```
-
-1. Define MosX object for Player:
 ```ts
-import { Mosx, mx } from "mosx"
+import { createState, Mosx, schema, SchemaSerializer } from "mosx"
+import { PatchDecoder } from "patchpack"
 
-@mx.Object
-class Player {
-  @mx public x = Math.floor(Math.random() * 400)
-  @mx public y = Math.floor(Math.random() * 400)
-}
+const Position = schema("Position", s => ({
+  x: s.number().default(0),
+}))
+const Player = schema("Player", s => ({
+  position: s.object(Position),
+}))
+const player = createState(Player, { position: createState(Position) })
+const tracker = Mosx.createTracker(player, { serializer: SchemaSerializer })
+
+const decoder = new PatchDecoder()
+const stop = tracker.onPatchBatch(frame => {
+  decoder.applyBound(frame, (_object, key) => console.log(key))
+})
+const replica = decoder.bindState(tracker.snapshotBatch())
+
+tracker.batch(() => {
+  player.position.x = 5
+  player.position.x = 10
+  player.position.x = 15
+})
+console.log(replica) // { position: { x: 15 } }
+stop()
 ```
-2. Define MosX state:
+
+One frame contains three writes. The decoder calls the listener three times. Mosx caches the location of the position object for this stream. No application code needs to store or transmit an index. See [ordered batches](batch-delivery.md) and [location handling](serializer.md#schemaserializer).
+
+## Send the final position
+
+Here the simulation supplies a list of changes. The journal merges repeated fields before sending the frame.
+
 ```ts
-@mx.Object
-export class State {
-  @mx public players = new Map<string, Player>()
+import { TickJournal, TickReplica } from "mosx"
 
-  public createPlayer(id: string) {
-    const player = new Player()
-    this.players.set(id, player)
-  }
+const journal = new TickJournal()
+const view = journal.openView({ entities: [["p1", { x: 0 }]] })
+const client = new TickReplica()
+const stop = view.subscribe(frame => client.apply(frame))
+client.reset(view.snapshot())
 
-  public removePlayer(id: string) {
-    this.players.delete(id)
-  }
-
-  public movePlayer(id: string, movement: any) {
-    const player = this.players.get(id)
-    if (!player) { return }
-    player.x += movement.x ? movement.x * 10 : 0
-    player.y += movement.y ? movement.y * 10 : 0
-  }
-}
+journal.publish({
+  changes: [["p1", { x: 5 }], ["p1", { x: 10 }], ["p1", { x: 15 }]],
+})
+console.log(client.state) // { world: { p1: { x: 15 } } }
+stop()
+view.close()
 ```
-3. Start track state changes:
-```ts
-const state = new State()
 
-const tracker = Mosx.createTracker(state)
+The client receives one replacement. If the last value had been zero, the journal would have skipped it. Use [tick replication](production-tick.md) for view entry, departure and private updates.
 
-tracker.onPatch((change) => console.log(change))
+## Next steps
 
-```
-4. Update state and check track patches
-```ts
-state.createPlayer("Player 1")
-
-// Patch in JsonPatch format
-// {
-//   op: 'add',
-//   path: '/players/Player 1',
-//   value: { x: 77, y: 393 }
-// }
-
-state.movePlayer("Player 1", { x: 5, y: -5 })
-
-// { op: 'replace', path: '/players/Player 1/x', value: 127 }
-// { op: 'replace', path: '/players/Player 1/y', value: 343 }
-```
-5. Get snapshot of current state
-```ts
-const snapshot = Mosx.getSnapshot(state)
-console.log(snapshot)
-
-// { players: { 'Player 1': { x: 127, y: 343 } } }
-```
+- [Compare classes and schemas side by side](state-definition-examples.md)
+- [Keep inputs on the server and replicate a computed field](schema-api.md)
+- [Choose tags and snapshot options](tracker-api.md)

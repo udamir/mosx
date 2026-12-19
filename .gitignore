@@ -4,3 +4,6 @@ node_modules
 dist
 .vuepress
 temp
+
+.docs/.vitepress/cache/
+.docs/.vitepress/dist/

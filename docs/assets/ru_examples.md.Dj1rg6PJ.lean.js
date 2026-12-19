@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Примеры","description":"","frontmatter":{},"headers":[],"relativePath":"ru/examples.md","filePath":"ru/examples.md"}`),a=n({name:`ru/examples.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",19)]])}]]);export{i as __pageData,a as default};

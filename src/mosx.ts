@@ -1,9 +1,10 @@
-import { computed } from "mobx"
-
-import { MosxTracker, IMosxTracker, IMosxTrackerParams } from "./internal"
-import { DefinitionType } from "./decorators"
-import { snapshot } from "./snapshot"
+import { MosxTracker } from "./tracker/ordered"
+import type { IMosxBatchTracker, IMosxTrackerParams } from "./tracker/types"
+import type { DefinitionType } from "./decorators"
+import { snapshot } from "./tree/snapshot"
 import { MosxAdmin } from "./admin"
+import { schemaMetadata } from "./schema/metadata"
+import { batch } from "./reactivity/computation"
 
 const mosx = Symbol("mosx")
 
@@ -11,6 +12,7 @@ export interface IMeta {
   type?: string
   props?: IMetaProperty[]
   hidden?: boolean
+  schema?: true
 }
 
 export interface IMetaProperty {
@@ -22,128 +24,102 @@ export interface IMetaProperty {
 
 export abstract class Mosx {
   public static $mx: IMeta
-  private [mosx]: MosxAdmin
+  private [mosx]!: MosxAdmin
 
   constructor(owner?: Mosx, tags: string | string[] = []) {
     Mosx.inject(this, owner, tags)
   }
 
-  public static [Symbol.hasInstance](instance: any) {
-    return instance && instance[mosx] && instance[mosx] instanceof MosxAdmin
+  public static [Symbol.hasInstance](instance: unknown) {
+    return this === Mosx ? !!Mosx.admin(instance) : Function.prototype[Symbol.hasInstance].call(this, instance)
   }
 
-  public static inject(target: any, owner?: any, tags: string | string[] = []): Mosx {
-    if ((target instanceof Mosx)) {
-      Mosx.setParent(owner)
-      Mosx.addTag(target, tags)
+  /** @internal */
+  public static admin(target: unknown): MosxAdmin | undefined {
+    return target !== null && typeof target === "object" && Object.prototype.hasOwnProperty.call(target, mosx)
+      ? (target as Mosx)[mosx] : undefined
+  }
+
+  public static inject<T extends object>(target: T, owner?: unknown, tags: string | string[] = []): T {
+    const parent = Mosx.admin(owner)
+    if (owner != null && !parent) { throw Error("Owner must be a Mosx object") }
+    let admin = Mosx.admin(target)
+    if (!admin) {
+      admin = new MosxAdmin(target, parent)
+      Object.defineProperty(target, mosx, { value: admin })
+    } else if (owner !== undefined) {
+      admin.setParent(parent ?? null)
+    }
+    admin.addTag(tags)
+    return target
+  }
+
+  public static new<T extends object, A extends any[]>(Class: new (...args: A) => T, parent?: unknown, tags: string | string[] = []) {
+    return (...args: A): T => {
+      const target = new Class(...args)
+      Mosx.inject(target, parent, tags)
       return target
     }
+  }
 
-    if (owner && !(owner instanceof Mosx)) {
-      throw Error("Owner must be Mosx object!")
+  public static isParent(target: unknown, parent: unknown): boolean {
+    const owner = Mosx.admin(parent)
+    for (let admin = Mosx.admin(target)?.owner; admin; admin = admin.owner) {
+      if (admin === owner) { return true }
     }
-
-    // create mosxTreeNode for object
-    const tree = new MosxAdmin(target, owner && owner[mosx])
-    Object.defineProperty(target, mosx, { enumerable: false, writable: false, value: tree })
-
-    // make all mx computed observable
-    const classParams = Mosx.meta(target)
-    classParams.props!.filter(({ getter }) => getter).forEach(({ key }) => {
-      const propDispose = computed(() => target[key]).observe((change) => {
-        if (tree.tracker) {
-          tree.tracker.computedChange(target, { ...change, name: key, object: target })
-        }
-      })
-      tree.disposers.push(propDispose)
-    })
-    Mosx.addTag(target, tags)
-    return target as Mosx
+    return false
   }
 
-  public static new(Class: new (...args: any[]) => any, parent?: any, tags: any = []) {
-    return (...args: any[]) => {
-      const obj = new Class(...args)
-      parent && Mosx.setParent(obj, parent)
-      Mosx.addTag(obj, tags)
-      return obj
-    }
+  public static getParent(target: unknown): Mosx | null {
+    return (Mosx.admin(target)?.owner?.target as Mosx | undefined) ?? null
   }
 
-  public static isParent(target: any, parent: any): boolean {
-    if (target instanceof Mosx && parent instanceof Mosx) {
-      const targetParent = target[mosx].parent
-      return targetParent === parent[mosx] || (targetParent && Mosx.isParent(targetParent.target, parent)) || false
-    } else {
-      return false
-    }
+  public static setParent(target: object, owner?: unknown) {
+    Mosx.inject(target, owner ?? null)
   }
 
-  public static getParent(target: any): Mosx | null {
-    const parent = target instanceof Mosx && target[mosx].parent
-    return parent && parent.target || null
-  }
-
-  public static setParent(target: any, owner?: any) {
-    if (target instanceof Mosx) {
-      target[mosx].setParent(owner && owner[mosx])
-    } else {
-      Mosx.inject(target, owner)
-    }
-  }
-
-  public static getSnapshot(target: any, tags?: string | string[], spy = false) {
-    tags = Array.isArray(tags) ? tags : tags && [tags] || undefined
+  public static getSnapshot(target: unknown, tags?: string | string[], spy = false): unknown {
     return snapshot(target, { tags, spy })
   }
 
-  public static createTracker<T>(target: T, params?: IMosxTrackerParams): IMosxTracker<T> {
-    if (!(target instanceof Mosx)) {
-      throw Error("Tracker can be created only for Mosx object!")
-    }
-    if (Mosx.getParent(target)) {
-      throw Error("Tracker can be created only for root object!")
-    }
-    const tracker = target[mosx].tracker || new MosxTracker(target, params)
-    target[mosx].tracker = tracker
-    return tracker
+  public static createTracker<T extends object>(target: T, params?: IMosxTrackerParams): IMosxBatchTracker<T> {
+    const admin = Mosx.admin(target)
+    if (!admin) { throw Error("Tracker can be created only for a Mosx object") }
+    if (admin.owner) { throw Error("Tracker can be created only for a root object") }
+    return admin.tracker ?? new MosxTracker(target, params)
   }
 
-  public static getTracker(target: any): MosxTracker | null {
-    return target instanceof Mosx ? target[mosx].tracker : null
-  }
-
-  public static getTags(target: any): Set<string> | null {
-    return target instanceof Mosx ? target[mosx].tags : null
-  }
-
-  public static addTag(target: any, tags: string | string[]) {
-    if (target instanceof Mosx) {
-      target[mosx].addTag(tags)
-    } else {
-      Mosx.inject(target, undefined, tags)
+  public static getTracker(target: unknown): MosxTracker | null {
+    for (let admin = Mosx.admin(target); admin; admin = admin.owner ?? undefined) {
+      if (admin.tracker) { return admin.tracker }
     }
+    return null
   }
 
-  public static deleteTag(target: any, id: string) {
-    if (!(target instanceof Mosx)) {
-      throw Error("Tags can be deleted only from Mosx object!")
-    }
-    target[mosx].deleteTag(id)
+  public static getTags(target: unknown): Set<string> | null {
+    const admin = Mosx.admin(target)
+    return admin ? new Set(admin.tags) : null
+  }
+
+  public static addTag(target: object, tags: string | string[]) {
+    Mosx.inject(target, undefined, tags)
+  }
+
+  public static deleteTag(target: unknown, tag: string) {
+    const admin = Mosx.admin(target)
+    if (!admin) { throw Error("Tags can be deleted only from a Mosx object") }
+    admin.deleteTag(tag)
   }
 
   public static meta(target: any): IMeta {
-    return (target.constructor as typeof Mosx).$mx
+    return schemaMetadata(target) ?? target.constructor?.$mx ?? { props: [] }
   }
 
+  public static batch<T>(fn: () => T): T { return batch(fn) }
+
   public static destroy(target: any) {
-    if (!(target instanceof Mosx)) {
-      throw Error("TargetTags can be deleted only from Mosx object!")
-    }
-    const { parent } = target[mosx]
-    if (parent) {
-      parent.children.delete(target)
-      target[mosx].disposers.forEach((dispose) => dispose())
-    }
+    const admin = Mosx.admin(target)
+    if (!admin) { throw Error("Target must be a Mosx object") }
+    admin.setParent(null)
   }
 }

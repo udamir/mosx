@@ -1,80 +1,98 @@
-import { observable, action, computed, Lambda } from "mobx"
+import { assertWritable, Atom, batch } from "./reactivity/computation"
+import type { MosxTracker } from "./tracker/ordered"
 
-import { MosxTracker } from "./tracker"
-
+/** @deprecated Retained for deep-import compatibility. */
 export interface ISyncObjectTag {
-  id: string,
+  id: string
   tag: string
 }
 
+const noTags: ReadonlySet<string> = new Set()
+
 export class MosxAdmin {
-  @observable
   public parent: MosxAdmin | null = null
-  public children: WeakSet<any> = new WeakSet<any>()
+  public implicit = false
+  public readonly children = new Set<MosxAdmin>()
+  public tracker: MosxTracker<any> | null = null
+  private readonly tagsAtom = new Atom()
+  private readonly parentAtom = new Atom()
+  private readonly local = new Set<string>()
+  private effective: ReadonlySet<string> = noTags
 
-  @observable
-  private $tags: Set<string> = new Set<string>()
-  private $tracker: MosxTracker<any> | null = null
-
-  public disposers: Lambda[] = []
-
-  get tracker(): MosxTracker | null {
-    return this.$tracker || this.parent && this.parent.tracker
+  constructor(public readonly target: object, parent?: MosxAdmin) {
+    if (parent) { this.setParent(parent) }
   }
 
-  set tracker(tracker: MosxTracker | null) {
-    this.$tracker = tracker
+  public get tags(): ReadonlySet<string> {
+    this.tagsAtom.read()
+    return this.effective
   }
 
-  constructor(public target: any, parentNode?: MosxAdmin) {
-    this.setParent(parentNode || null)
+  /** @internal Schema visibility gates use the tags assigned to that record. */
+  public get ownTags(): ReadonlySet<string> { return this.local }
 
-    // observe tags change
-    const tagsDispose = computed(() => this.tags).observe((change) => {
-      if (this.tracker) {
-        const { object: obj, ...rest } = change
-        this.tracker.tagChange(target, rest)
-      }
-    })
-
-    this.disposers.push(tagsDispose)
+  public get owner(): MosxAdmin | null {
+    this.parentAtom.read()
+    return this.parent
   }
 
-  @action
   public addTag(tags: string | string[]) {
-    if (!Array.isArray(tags)) {
-      tags = [tags]
-    }
-    tags.forEach((tag) => this.$tags.add(tag))
-    this.tracker && this.tracker.tagChanged()
+    assertWritable()
+    const list = typeof tags === "string" ? [tags] : tags
+    if (list.every(tag => this.local.has(tag))) { return }
+    this.change(() => { for (const tag of list) { this.local.add(tag) } })
   }
 
-  @action
   public deleteTag(tag: string) {
-    this.$tags.delete(tag)
-    this.tracker && this.tracker.tagChanged()
+    assertWritable()
+    if (this.local.has(tag)) { this.change(() => { this.local.delete(tag) }) }
   }
 
-  @computed
-  get tags(): Set<string> {
-    return new Set([...this.$tags, ...(this.parent && this.parent.tags || [])])
+  public setParent(parent: MosxAdmin | null, implicit = false, notify = true) {
+    assertWritable()
+    if (parent === this.parent) { this.implicit = implicit; return }
+    for (let ancestor = parent; ancestor; ancestor = ancestor.parent) {
+      if (ancestor === this) { throw Error("Virtual owners cannot form a cycle") }
+    }
+    const change = () => {
+      this.parent?.children.delete(this)
+      parent?.children.add(this)
+      this.parent = parent
+      this.implicit = implicit
+      this.parentAtom.change()
+    }
+    if (notify) { this.change(change) }
+    else { batch(() => { change(); this.propagate() }) }
   }
 
-  public setParent(parentNode?: MosxAdmin | null) {
-    if (parentNode && parentNode === this.parent) { return }
-
-    // remove object from old parent node
-    if (this.parent) {
-      this.children.delete(this.target)
+  private change(write: () => void) {
+    const trackers = new Set<MosxTracker>()
+    const descendants: MosxAdmin[] = [this]
+    while (descendants.length) {
+      const node = descendants.pop()!
+      if (node.tracker) { trackers.add(node.tracker) }
+      for (const child of node.children) { descendants.push(child) }
     }
-
-    // add object to new parent node
-    if (parentNode) {
-      parentNode.children.add(this.target)
+    const update = () => batch(() => { write(); this.propagate() })
+    let execute = update
+    for (const tracker of trackers) {
+      const next = execute
+      execute = () => tracker.visibilityChange(next)
     }
+    execute()
+  }
 
-    // save owner
-    this.parent = parentNode || null
-    this.tracker && this.tracker.tagChanged()
+  private propagate() {
+    const dirty: MosxAdmin[] = [this]
+    while (dirty.length) {
+      const node = dirty.pop()!
+      const inherited = node.parent?.effective ?? noTags
+      const next = node.local.size ? new Set([...node.local, ...inherited]) : inherited
+      if (next === node.effective ||
+          next.size === node.effective.size && [...next].every(tag => node.effective.has(tag))) { continue }
+      node.effective = next
+      node.tagsAtom.change()
+      for (const child of node.children) { dirty.push(child) }
+    }
   }
 }

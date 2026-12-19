@@ -1,7 +1,13 @@
 version: 2.1
-orbs:
-  node: circleci/node@4.0.0
+jobs:
+  verify:
+    docker:
+      - image: cimg/node:22
+    steps:
+      - checkout
+      - run: npm ci
+      - run: npm run verify
 workflows:
   node-tests:
     jobs:
-      - node/test
+      - verify

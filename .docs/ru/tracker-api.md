@@ -1,5 +1,7 @@
 # Tracker API
 
+> Для Mosx 1.0 используйте [актуальную документацию](/tracker-api). Ниже сохранена справка для версии 0.8.
+
 Tracker instance can be created to root node (Mosx object) of state tree, then it will be avalible in all child nodes:
 ```ts
   // create new tracker

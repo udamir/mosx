@@ -2,26 +2,27 @@
 
 ## Concept
 
-By default all patches and snapshotes are not serialized
+By default, subscribers receive raw patches and projected snapshots.
 
+Mosx includes three serializers.
 
-The following serializers are currently avalible:
-- MpackSerializer
+- MPackSerializer
 - LightSerializer
 - SchemaSerializer
 
-## **MpackSerializer**
+## **MPackSerializer**
 
-Simple serializer based on [messagePack](https://msgpack.org/). Patch converted to array format and then encoded with [notepack.io](https://github.com/darrachequesne/notepack) serialization. DecodeMap is not required for decoding:
+This stateless serializer encodes a patch as a tuple using the PatchPack 1.1 value codec.
 
-Zero array element is used for patch.op converted to number:
+The first tuple element is the numeric operation code.
+
 | patch.op  | op  |
 | --------- | --- |
 | "add"     | 0   |
 | "replace" | 1   |
 | "remove"  | 2   |
 
-First array element for patch.path, others elements for patch.value and patch.oldValue.
+The second element is the JSON Pointer path. Remaining elements contain the new and old values when the operation carries them.
 
 Example of Json patch:
 ```json
@@ -38,107 +39,32 @@ Patch converted to array:
 
 ## **LightSerializer**
 
-Simple serializer based on messagePack and with static decodeMap. DecodeMap will added to encoded snapshot and required for decoding. 
+LightSerializer uses compact path headers and the PatchPack 1.1 value codec for patch payloads and snapshots.
 
-Patch converted to tuple array format, ```patch.path``` converted from string to bytes with indexes in static decode Map.
-The algoritms is following - patch consists of 2 parts: header and body:
-- Header includes excoded patch.op and patch.path
-- Body includes array of params and value/oldValue and encoded with notepack.io
+Install the snapshot before decoding patches from another process. It carries the sender's type indexes and ordered property names, so the receiver can replay a stream without registering the same model classes. Fields outside the snapshot's index use literal escaped path segments.
 
-When light serializer used patch endoded in following way:
-
-|      | 0   | 1   | 2...n+2 | n+3...                        |
-| ---- | --- | --- | ------- | ----------------------------- |
-| byte | op  | n   | path    | [...params, value, oldValue]* |
-"*" - encoded with notepack
-
-Zero byte is used for operation:
-| patch.op  | op  |
-| --------- | --- |
-| "add"     | 0   |
-| "replace" | 1   |
-| "remove"  | 2   |
-
-First byte is used for path size - number of nodes in ```patch.path``` (x2 byte for each)
-
-From second byte to n + 2 path encoded:
-| byte | option 1  | option 2   |
-| ---- | --------- | ---------- |
-| 0    | typeIndex | -1         |
-| 1    | propIndex | paramIndex |
-
-All map keys are not included in static encode Map as they are dynamic, so all keys added to body array.
-patch.value and patch.oldValue also added to body array and encode with notepack.io
+The first header byte is the operation code from the table above. The second is the length of the path section in bytes. An indexed segment uses a type byte and a property byte. A literal segment uses the byte `0xff` and consumes the next string from the payload array. Remaining array entries contain the value and, where present, the old value.
 
 ## **SchemaSerializer**
 
-This serializer based on [patchPack](https://github.com/udamir/patchpack) library. The main difference from "light" version is that dynamic decode Map will be used (schema). Schema will be updated by decoding snapshot and patches. This serialize algorithm minimize size of encoded patch.
+SchemaSerializer uses the PatchPack 1.1 session codec. Subscribe with view options, send the initial snapshot, then send all encoded messages for that subscription in order. A joining client gets a snapshot of the live session for its view. Object and Map placeholder transitions follow PatchPack's presence rules. See the [version and session migration guide](native-runtime.md#transport-migration).
 
-::: warning
-  tracker parameter ```privateMapValuePatch = true``` will be applied.
-:::
+SchemaSerializer binds each visible object and collection to a PatchPack location on its internal tree node. Each view and delivery mode gets an independent address. Repeated scalar writes in ordered batches can use that address and a field index directly. An array shift keeps the surviving objects’ locations. Numeric map keys remain strings.
 
-### Schema format
+When you insert an object and immediately edit it in the same batch, Mosx queues the edit by JSON Pointer until PatchPack registers the object at flush. Visibility changes also use pointers for the rest of that batch so a revoked and restored object receives a fresh address. Per-patch callbacks still receive paths, and reversible updates retain old values.
 
-As in LightSerializer decodeMap included in encoded snapshot.
+## Custom serializer
 
-```ts
-  const tracker = Mosx.createTracker(state, { 
-    serializer: SchemaSerializer
-    //  privateMapValuePatch: true
-  })
-  const snapshot = tracker.snapshot()
-```
-
-## Custom Serializer 
-
-You can build your own serializer extending ```Serializer``` class:
+Extend `Serializer` and implement `encodeSnapshot`, `decodeSnapshot`, `encodePatch`, and `decodePatch` to define a custom wire format. Snapshot data has type `unknown`; validate its shape before use. Built-in serializers can also be extended to customize a lifecycle hook while retaining their wire format.
 
 ```ts
-class CustomSerializer extends Serializer<T = any> {
-  // tree nodes
-  public nodes: WeakMap<any, ITreeNode>
+import { MPackSerializer, type ITreeNode } from "mosx"
 
-  // tracker listeneres
-  public listeneres: Set<IListener<T>>
-
-  // state tree root
-  public root: T
-
-  public onCreate(): void {
-    // on serializer create
-  }
-
-  public beforeChange(change: IChange, parent: ITreeNode) { 
-    // before sending patches to listeners
-  }
-
-  public afterChange(change: IChange, parent: ITreeNode) {
-    // after sending patches to listeners
-  }
-
-  public onCreateNode(entry: ITreeNode, target: any) {
-    // on create new tree node
-  }
-
-  public onDeleteNode(entry: ITreeNode) {
-    // on delete tree node
-  }
-
-  public encodeSnapshot(value: any): Buffer {
-    // add encode snapshot algorithms
-  }
-
-  public decodeSnapshot(value: Buffer): any {
-    // add decode snapshot algorithms
-  }
-
-  public encodePatch(patch: IReversibleJsonPatch, target: any): Buffer {
-    // add encode patch algorithms
-  }
-
-  public decodePatch(buffer: Buffer): IReversibleJsonPatch {
-    // add decode patch algorithms
+class InstrumentedSerializer extends MPackSerializer {
+  public override onCreateNode(entry: ITreeNode, _target: object): void {
+    console.debug("Tracked node", entry.path)
   }
 }
 ```
+
+Pass the serializer class as the `serializer` option on `Mosx.createTracker()`. Callback buffers returned by a custom stateless serializer should have independently owned backing stores.

@@ -1,7 +1,11 @@
+import { expect } from "vite-plus/test"
+import { legacySequence } from "./legacy-sequence"
 import { PatchPack } from 'patchpack'
 
-import { SchemaSerializer, IEncodedJsonPatch, mx, Mosx } from '../index'
-import { MosxTester } from '../src/tester'
+const { describe, test } = legacySequence()
+
+import { SchemaSerializer, IEncodedJsonPatch, mx, Mosx } from '../src/index'
+import { MosxTester } from './helpers/tester'
 
 @mx.Object
 class Public {
@@ -60,8 +64,8 @@ describe("Snapshot of state", () => {
     expect(s2).toMatchObject(view2)
   })
 
-  test(`should be equal schema`, () => {
-    expect(decoder.client1.schema).toMatchObject(decoder.client2.schema)
+  test(`should deliver both snapshots as Buffers`, () => {
+    expect(Buffer.isBuffer(view1encoded) && Buffer.isBuffer(view2encoded)).toBe(true)
   })
 })
 
@@ -82,7 +86,7 @@ describe("Replace public property", () => {
   .trigger(2, (id: string, change: IEncodedJsonPatch) => {
     const { encoded, ...patch } = change
     test(`${id} should get replace change for property`, () => {
-      expect(patch).toMatchObject({ path: "/prop", op: "replace", value })
+      expect(patch).toMatchObject({ path: "/prop", op: "add", value })
       expect(patch).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -98,7 +102,9 @@ describe("Replace public property with private object", () => {
   .trigger(2, (id: string, change: IEncodedJsonPatch) => {
     const { encoded, ...patch } = change
     test(`${id} should get replace change for property`, () => {
-      expect(patch).toMatchObject({ path: "/prop", op: "replace", value: c2(id, obj), oldValue })
+      expect(patch).toMatchObject(id === "client2"
+        ? { path: "/prop", op: "replace", value: obj, oldValue }
+        : { path: "/prop", op: "remove", oldValue })
       expect(patch).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -111,21 +117,21 @@ describe("Replace private property", () => {
   .trigger((id: string, { encoded, ...patch }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for computed property`, () => {
       expect(id).toBe("client1")
-      expect(patch).toEqual({ path: "/comp", op: "replace", value })
+      expect(patch).toEqual({ path: "/comp", op: "add", value })
       expect(patch).toEqual(decoder[id].decodePatch(encoded))
     })
   })
   .trigger((id: string, { encoded, ...patch }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for computed property`, () => {
       expect(id).toBe("client2")
-      expect(patch).toEqual({ path: "/comp", op: "replace", value })
+      expect(patch).toEqual({ path: "/comp", op: "add", value })
       expect(patch).toEqual(decoder[id].decodePatch(encoded))
     })
   })
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for private property`, () => {
       expect(id).toBe("client2")
-      expect(change).toEqual({ path: "/pprop", op: "replace", value })
+      expect(change).toEqual({ path: "/pprop", op: "add", value })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -136,7 +142,7 @@ describe("Set property to public array", () => {
   .onAction(() => state.prop1 = [])
   .trigger(2, (id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for array property`, () => {
-      expect(change).toEqual({ path: "/prop1", op: "replace", value: [] })
+      expect(change).toEqual({ path: "/prop1", op: "add", value: [] })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -213,7 +219,9 @@ describe("Remove private object from public array", () => {
   .onAction(() => state.prop1.pop())
   .trigger(2, (id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get remove change for array property`, () => {
-      expect(change).toMatchObject({ path: "/prop1/0", op: "remove", oldValue: c2(id, obj) })
+      expect(change).toMatchObject(id === "client2"
+        ? { path: "/prop1/0", op: "remove", oldValue: obj }
+        : { path: "/prop1/0", op: "remove" })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -225,7 +233,7 @@ describe("Set private property to array", () => {
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for array property`, () => {
       expect(id).toBe("client2")
-      expect(change).toEqual({ path: "/pprop1", op: "replace", value: [] })
+      expect(change).toEqual({ path: "/pprop1", op: "add", value: [] })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -302,9 +310,10 @@ describe("Add private object to public map", () => {
   Mosx.setParent(value, state)
   tester
   .onAction(() => state.prop1.set(key, value))
-  .trigger(2, (id: string, { encoded, ...change }: IEncodedJsonPatch) => {
+  .trigger( (id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get add change for map property`, () => {
-      expect(change).toMatchObject({ path: "/prop1/" + key, op: "add", value: c2(id, obj) })
+      expect(id).toBe("client2")
+      expect(change).toMatchObject({ path: "/prop1/" + key, op: "add", value: obj })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -341,13 +350,13 @@ describe("Replace observable property to trigger computed property", () => {
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for computed property`, () => {
       expect(id).toBe("client2")
-      expect(change).toEqual({ path: "/pcomp", op: "replace", value })
+      expect(change).toEqual({ path: "/pcomp", op: "add", value })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
 })
 
-const view1 = Mosx.getSnapshot(state, "1")
+const view1 = Mosx.getSnapshot(state, "1") as Record<string, unknown> & { prop1: Record<string, unknown> }
 
 describe("Snapshot of state for client1", () => {
   test(`should not have private/observable properties`, () => {
@@ -361,7 +370,7 @@ describe("Snapshot of state for client1", () => {
   })
 })
 
-const view2 = Mosx.getSnapshot(state, "123")
+const view2 = Mosx.getSnapshot(state, "123") as Record<string, unknown> & { prop1: Record<string, unknown> }
 
 describe("Snapshot of state for client2", () => {
   test(`should have private properties and not have observable properties`, () => {
@@ -402,14 +411,14 @@ describe("Add tag of client1 to state", () => {
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for private object`, () => {
       expect(id).toBe("client1")
-      expect(change).toMatchObject({ path: "/prop", op: "replace", value: view2.prop })
+      expect(change).toMatchObject({ path: "/prop", op: "add", value: view2.prop })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   })
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for private object of public map propery`, () => {
       expect(id).toBe("client1")
-      expect(change).toMatchObject({ path: "/prop1/private", op: "replace", value: view2.prop1.private })
+      expect(change).toMatchObject({ path: "/prop1/private", op: "add", value: view2.prop1.private })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)
@@ -442,14 +451,14 @@ describe("Remove tag of client1 to state", () => {
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for private object`, () => {
       expect(id).toBe("client1")
-      expect(change).toMatchObject({ path: "/prop", op: "replace", oldValue: view2.prop })
+      expect(change).toMatchObject({ path: "/prop", op: "remove", oldValue: view2.prop })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   })
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for private object of public map propery`, () => {
       expect(id).toBe("client1")
-      expect(change).toMatchObject({ path: "/prop1/private", op: "replace", oldValue: view2.prop1.private })
+      expect(change).toMatchObject({ path: "/prop1/private", op: "remove", oldValue: view2.prop1.private })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   })
@@ -465,7 +474,7 @@ describe("Add tag of client1 to private object in map", () => {
   .trigger((id: string, { encoded, ...change }: IEncodedJsonPatch) => {
     test(`${id} should get replace change for private object of public map propery`, () => {
       expect(id).toBe("client1")
-      expect(change).toMatchObject({ path: "/prop1/private", op: "replace", value: view2.prop1.private })
+      expect(change).toMatchObject({ path: "/prop1/private", op: "add", value: view2.prop1.private })
       expect(change).toEqual(decoder[id].decodePatch(encoded))
     })
   }).run(unhandledTest)

@@ -1,4 +1,6 @@
-import { observable, computed, IComputed } from "mobx"
+import { decorateField, decorateComputed } from "./reactivity/fields"
+import { observable } from "./reactivity/observable"
+import type { ObservableDecorator } from "./reactivity/observable"
 import { MosxContext } from "./context"
 import { Mosx } from "./mosx"
 
@@ -24,7 +26,6 @@ import { Mosx } from "./mosx"
  *    get flag() { return this.bool } // if this.bool change, computed property flag will change too
  *
  *    // observable property, but not visible for tracker
- *    // @mx.observable === mobx.observable
  *    @mx.observable public mobx = "mobx"
  *
  *    // private computed property
@@ -50,25 +51,28 @@ export type PrimitiveType = "any" | "string" | "number" | "boolean" | object
 export type DefinitionType = PrimitiveType | PrimitiveType[] | { map: PrimitiveType } | { set: PrimitiveType }
 
 const mosxPropertyDecorator = (type: DefinitionType = "any", hidden = false, getter = false): PropertyDecorator => {
-  // tslint:disable-next-line: ban-types
   return (target: Object, key: string | symbol, descriptor?: PropertyDescriptor) => {
     if (typeof key === "string") {
       const constructor = target.constructor as any
 
-      // save ptoperty to schema
+      // save property to schema
       const params = { key, type, hidden, getter }
       if (!mx.$context.has(constructor)) {
         mx.$context.add(constructor)
         const parent = constructor.$mx || { props: [] }
         constructor.$mx = { props: [...parent.props], hidden: parent.hidden }
       }
-      constructor.$mx.props.push(params)
-      return getter ? computed(target, key, descriptor) : observable(target, key)
+      const props = constructor.$mx.props
+      const previous = props.findIndex((prop: { key: string }) => prop.key === key)
+      if (previous < 0) { props.push(params) } else { props[previous] = params }
+      if (getter) { return decorateComputed(descriptor!) }
+      decorateField(target, key, true)
     }
+    return undefined
   }
 }
 
-const propertyFactory: any = (hidden = false, getter = false) => ({
+const propertyFactory = (hidden = false, getter = false) => ({
   string: mosxPropertyDecorator("string", hidden, getter),
   number: mosxPropertyDecorator("number", hidden, getter),
   boolean: mosxPropertyDecorator("boolean", hidden, getter),
@@ -78,10 +82,10 @@ const propertyFactory: any = (hidden = false, getter = false) => ({
   set: (mType: PrimitiveType) => mosxPropertyDecorator({ set: mType }, hidden, getter),
 })
 
-const computedFactory: any = mosxPropertyDecorator("any", false, true)
-computedFactory.private = Object.assign(mosxPropertyDecorator("any", true, true), propertyFactory(true, true))
+const computedFactory = Object.assign(mosxPropertyDecorator("any", false, true), {
+  private: Object.assign(mosxPropertyDecorator("any", true, true), propertyFactory(true, true)),
+})
 
-// tslint:disable-next-line: interface-name
 interface MosxTypesDecorator {
   string: PropertyDecorator
   number: PropertyDecorator
@@ -94,13 +98,12 @@ interface MosxTypesDecorator {
 
 type ClassDecorator = <T extends new(...args: any[]) => {}>(constructor: T) => T
 
-// tslint:disable-next-line: interface-name
 interface MosxPrivateDecorator {
   private: PropertyDecorator & MosxTypesDecorator
-  computed: IComputed & MosxTypesDecorator & {
+  computed: PropertyDecorator & MosxTypesDecorator & {
     private: PropertyDecorator & MosxTypesDecorator,
   }
-  observable: any
+  observable: ObservableDecorator
   Object: ClassDecorator & {
     private: ClassDecorator,
   }
@@ -108,7 +111,6 @@ interface MosxPrivateDecorator {
 
 type MosxDecorator = PropertyDecorator & MosxPrivateDecorator & MosxTypesDecorator & { $context: MosxContext }
 
-// tslint:disable-next-line: ban-types
 const mosxClassDecorator = (hidden = false) => <T extends new(...args: any[]) => {}>(constructor: T): T => {
   const _constructor = constructor as any
   if (!mx.$context.has(_constructor)) {
@@ -117,23 +119,22 @@ const mosxClassDecorator = (hidden = false) => <T extends new(...args: any[]) =>
   }
   _constructor.$mx.hidden = hidden
 
-  return class extends _constructor {
+  const decorated = class extends _constructor {
     constructor(...args: any[]) {
       super(...args)
       if (!(this instanceof Mosx)) {
         Mosx.inject(this)
       }
     }
-  } as T
+  }
+  Object.defineProperty(decorated, "name", { value: _constructor.name, configurable: true })
+  return decorated as T
 }
 
-export const mx: MosxDecorator = Object.assign(mosxPropertyDecorator(), propertyFactory())
-
-mx.private = Object.assign(mosxPropertyDecorator("any", true), propertyFactory(true))
-mx.computed = Object.assign(computedFactory, propertyFactory(false, true))
-mx.observable = observable
-mx.Object = Object.assign(mosxClassDecorator(false), {
-  private: mosxClassDecorator(true),
+export const mx: MosxDecorator = Object.assign(mosxPropertyDecorator(), propertyFactory(), {
+  private: Object.assign(mosxPropertyDecorator("any", true), propertyFactory(true)),
+  computed: Object.assign(computedFactory, propertyFactory(false, true)),
+  observable,
+  Object: Object.assign(mosxClassDecorator(false), { private: mosxClassDecorator(true) }),
+  $context: new MosxContext(),
 })
-
-mx.$context = new MosxContext()

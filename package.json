@@ -1,50 +1,57 @@
 {
   "name": "mosx",
-  "version": "0.8.11",
-  "description": "Multiview observable state management engine",
+  "version": "1.0.0",
+  "description": "Reactive state trees with per-client views, ordered patches and tick replication for JavaScript and TypeScript",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "patch": "tsc && npm version patch",
-    "major": "tsc && npm version major",
-    "minor": "tsc && npm version minor",
-    "build": "tsc",
-    "test": "jest --verbose",
-    "docs:dev": "vuepress dev .docs",
-    "docs:build": "vuepress build .docs"
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "vp test run",
+    "typecheck:consumer": "tsc -p tests/consumer/tsconfig.json",
+    "docs:dev": "vitepress dev .docs",
+    "docs:build": "vitepress build .docs",
+    "docs:preview": "vitepress preview .docs",
+    "verify": "npm run typecheck && npm test && npm run build && npm run typecheck:consumer && npm run docs:build",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run verify"
   },
   "keywords": [
-    "mobx",
     "state management",
-    "magx",
-    "serializer"
+    "reactive",
+    "multiplayer",
+    "state synchronization",
+    "json-patch",
+    "patchpack",
+    "typescript"
   ],
   "author": "Damir Yusipov",
   "license": "MIT",
   "dependencies": {
-    "debug": "^4.3.2",
-    "mobx": "^5.15.7",
-    "patchpack": "^0.4.2"
+    "patchpack": "^1.1.0"
   },
   "devDependencies": {
-    "@types/debug": "^4.1.7",
-    "@types/jest": "^27.0.2",
-    "jest": "^27.2.3",
-    "ts-jest": "^27.0.5",
-    "ts-node": "^10.2.1",
-    "tslint": "^6.1.3",
-    "typescript": "^4.4.3",
-    "vuepress-theme-default-prefers-color-scheme": "^2.0.0"
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vite-plus": "1.10.0",
+    "vitepress": "2.0.0-alpha.21"
   },
-  "jest": {
-    "transform": {
-      ".(ts|tsx)": "ts-jest"
-    },
-    "testRegex": "(/__tests__/.*|\\.(test|spec))\\.(ts|tsx)$",
-    "moduleFileExtensions": [
-      "js",
-      "ts",
-      "tsx"
-    ]
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "readme.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "type": "commonjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/udamir/mosx.git"
+  },
+  "homepage": "https://udamir.github.io/mosx/",
+  "bugs": {
+    "url": "https://github.com/udamir/mosx/issues"
   }
 }

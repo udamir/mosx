@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.C5dwz1YT.js";var i=JSON.parse(`{"title":"Tracker API","description":"","frontmatter":{},"headers":[],"relativePath":"tracker-api.md","filePath":"tracker-api.md"}`),a=n({name:`tracker-api.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",9)]])}]]);export{i as __pageData,a as default};

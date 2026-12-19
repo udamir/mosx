@@ -1,8 +1,10 @@
-import { PatchPack } from "patchpack"
+import { decodeValue, encodeValue } from "patchpack"
 
-import { ITreeNode, IReversibleJsonPatch, mx } from "../internal"
-import { Serializer } from "."
-import { values } from "mobx"
+import { mx } from "../decorators"
+import type { ITreeNode, IReversibleJsonPatch } from "../tracker/types"
+import { bufferFrom, Serializer } from "."
+import { escapePath, setValue, unescapePath } from "../tree/keys"
+import { appendPatchValues, isPointer, patchOpcode, readPatchOpcode, readPatchValues } from "./patch-envelope"
 
 export interface ILightSchema {
   [name: string]: ISchemaItem
@@ -24,10 +26,22 @@ export interface IPropSchema {
   items: string
 }
 
-export class LightSerializer extends Serializer {
-  private _schema: ILightSchema = {}
+export class LightSerializer<T = unknown> extends Serializer<T> {
+  private _schema!: ILightSchema
+  private receivedPaths?: Map<number, readonly string[]>
 
-  public onCreate() {
+  public override onCreate() {
+    this._schema = {}
+    if (this.schemaScope) {
+      let index = 0
+      for (const [name, meta] of this.schemaScope) {
+        const schema: IPropsSchema = {}
+        const props = (meta.props ?? []).filter(prop => !prop.hidden).map(prop => prop.key)
+        for (const key of props) { setValue(schema, key, "any") }
+        setValue(this._schema, name, { index: index++, parent: "", props, schema })
+      }
+      return
+    }
     const context = mx.$context
 
     const propType = (prop: any) => {
@@ -36,14 +50,14 @@ export class LightSerializer extends Serializer {
       } else if (Array.isArray(prop.type)) {
         return {
           type: "array",
-          items: prop.type.map.name,
+          items: typeof prop.type[0] === "function" ? prop.type[0].name : prop.type[0],
         }
       } else if (typeof prop.type === "function") {
         return prop.type.name
       } else if (typeof prop.type === "object") {
         return {
-          type: "map",
-          items: prop.type.map.name,
+          type: "map" in prop.type ? "map" : "set",
+          items: (prop.type.map ?? prop.type.set).name ?? prop.type.map ?? prop.type.set,
         }
       }
     }
@@ -52,19 +66,20 @@ export class LightSerializer extends Serializer {
       const propSchema: IPropsSchema = {}
 
       $mx.props.forEach((prop: any) => {
-        propSchema[prop.key] = propType(prop)
+        setValue(propSchema, prop.key, propType(prop))
       })
 
       const meta = context.meta.get(name)
       if (!meta) { return }
 
-      this._schema[name] = {
+      setValue(this._schema, name, {
         index: meta.index,
         parent: meta.parent,
         props: $mx.props.map((prop: any) => prop.key),
         schema: propSchema,
-      }
+      })
     })
+
   }
 
   private entryTypePath (entry?: ITreeNode): string[] {
@@ -93,118 +108,105 @@ export class LightSerializer extends Serializer {
   *  first byte >= 0 -> typeIndex, second byte -> propIndex
   *  first byte < 0  -> param
   *
-  * "*" - encoded with notepack
+  * "*" - encoded with the PatchPack value codec
   */
 
-  public encodePatch(patch: IReversibleJsonPatch, entry: ITreeNode): Buffer {
+  public override encodePatch(patch: IReversibleJsonPatch, entry?: ITreeNode): Buffer {
     const pathTypes = this.entryTypePath(entry)
 
-    const op = ["add", "replace", "remove"].indexOf(patch.op)
+    const op = patchOpcode(patch.op)
 
-    const pathArr = patch.path.replace(/^\/+|\/+$/g, "").split("/")
+    const pathArr = patch.path === "" ? [] : patch.path.slice(1).split("/")
     const pathBuffer: number[] = []
-    const pathParams: any[] = []
+    const pathParams: unknown[] = []
     pathArr.forEach((key, i) => {
       const typeName = pathTypes[i]
-      if (!typeName) {
-        pathBuffer.push(-1)
-        pathParams.push(key)
-      } else {
-        pathBuffer.push(...this.typePropIndex(typeName, key))
-      }
+      const indices = typeName ? this.typePropIndex(typeName, unescapePath(key)) : undefined
+      if (indices) { pathBuffer.push(...indices) }
+      else { pathBuffer.push(-1); pathParams.push(key) }
     })
 
-    // tslint:disable-next-line: no-bitwise
-    const buffer = Buffer.from([op, pathBuffer.length, ...pathBuffer])
-    if (patch.op !== "remove") {
-      pathParams.push(patch.value)
-    }
-    if (patch.op !== "add" && "oldValue" in patch) {
-      pathParams.push(patch.oldValue)
-    }
-    const paramsBuffer = Buffer.from(PatchPack.encode(pathParams))
-
-    return Buffer.concat([buffer, paramsBuffer])
+    if (pathBuffer.length > 255) { throw Error("LightSerializer path exceeds 255 bytes") }
+    appendPatchValues(pathParams, patch)
+    const paramsBuffer = encodeValue(pathParams)
+    const buffer = Buffer.allocUnsafeSlow(pathBuffer.length + 2 + paramsBuffer.length)
+    buffer[0] = op
+    buffer[1] = pathBuffer.length
+    buffer.set(pathBuffer, 2)
+    buffer.set(paramsBuffer, pathBuffer.length + 2)
+    return buffer
   }
 
-  private typePropIndex (type: string, prop: string) {
-
-    const meta = mx.$context.meta.get(type)
-    if (!meta) {
-      throw new Error(`Cannot get prop ${prop} index - object type ${type} not found!`)
-    }
-
-    const props: any[] = meta.ref.$mx.props
-    const index = props.findIndex(({ key }) => key === prop)
-
-    return [meta.index, index]
+  private typePropIndex(type: string, prop: string): [number, number] | undefined {
+    const meta = Object.hasOwn(this._schema, type) ? this._schema[type] : undefined
+    if (!meta || meta.index > 127) { return }
+    const index = meta.props.indexOf(prop)
+    return index >= 0 && index < 128 ? [meta.index, index] : undefined
   }
 
-  public decodePatch (buffer: Buffer): IReversibleJsonPatch {
-    const opIndex = buffer.readInt8(0)
-    const pathLength = buffer.readInt8(1)
-
-    const pathBuffer = buffer.slice(2, pathLength + 2)
-    const paramsBuffer = buffer.slice(pathLength + 2)
-
-    const params = PatchPack.decode(paramsBuffer).reverse()
+  public override decodePatch(buffer: Buffer): IReversibleJsonPatch {
+    if (buffer.length < 2) { throw Error("Invalid LightSerializer patch header") }
+    const op = readPatchOpcode(buffer.readUInt8(0))
+    const pathEnd = buffer.readUInt8(1) + 2
+    if (pathEnd >= buffer.length) { throw Error("Invalid LightSerializer path length") }
+    const params = decodeValue(buffer.subarray(pathEnd))
+    if (!Array.isArray(params)) { throw Error("Invalid LightSerializer parameters") }
 
     let path = ""
-    for (let i = 0; i < pathBuffer.length; i++) {
-      const typeIndex = pathBuffer.readInt8(i)
-      if (typeIndex < 0) {
-        path += "/" + params.pop()
+    let param = 0
+    for (let i = 2; i < pathEnd; i++) {
+      const typeIndex = buffer.readInt8(i)
+      if (typeIndex === -1) {
+        const part: unknown = params[param++]
+        if (typeof part !== "string" || part.includes("/") || !isPointer("/" + part)) {
+          throw Error("Invalid LightSerializer path segment")
+        }
+        path += "/" + part
       } else {
-        const propIndex = pathBuffer.readInt8(++i)
-        path += "/" + this.propName(typeIndex, propIndex)
+        if (typeIndex < 0 || ++i >= pathEnd) { throw Error("Invalid LightSerializer indexed path") }
+        path += "/" + escapePath(this.propName(typeIndex, buffer.readUInt8(i)))
       }
     }
 
-    const patch: any = {
-      op: ["add", "replace", "remove"][opIndex],
-      path,
-    }
-
-    if (params.length && patch.op !== "remove") {
-      patch.value = params.pop()
-    }
-
-    if (params.length && patch.op !== "add") {
-      patch.oldValue = params.pop()
-    }
-
-    if (params.length) {
-      throw new Error(`Unhandled params: ${params.toString()}`)
-    }
-
-    return patch
+    return readPatchValues(op, path, params, param)
   }
 
-  private propName(typeIndex: number, propIndex: number) {
-    const context = mx.$context
-    const typeName = context.index[typeIndex]
-    const meta = context.meta.get(typeName)
-
-    if (!meta) {
-      throw new Error(`Cannot get prop ${propIndex} name - object type ${typeName} not found!`)
+  private propName(typeIndex: number, propIndex: number): string {
+    let prop: string | undefined
+    if (this.receivedPaths) {
+      prop = this.receivedPaths.get(typeIndex)?.[propIndex]
+    } else if (this.schemaScope) {
+      prop = Object.values(this._schema).find(type => type.index === typeIndex)?.props[propIndex]
+    } else {
+      const context = mx.$context
+      const typeName = context.index[typeIndex]
+      prop = typeName === undefined ? undefined : context.meta.get(typeName)?.ref.$mx.props[propIndex]?.key
     }
-
-    const prop: any = meta.ref.$mx.props[propIndex]
-
-    if (!prop) {
-      throw new Error(`Cannot get prop ${propIndex} name - property not found!`)
-    }
-
-    return prop.key
+    if (prop === undefined) { throw Error("Unknown LightSerializer property index") }
+    return prop
   }
 
-  public encodeSnapshot(value: any): Buffer {
-    return PatchPack.encode([this._schema, values])
+  public override encodeSnapshot(value: unknown): Buffer {
+    return bufferFrom(encodeValue([this._schema, value]))
   }
 
-  public decodeSnapshot(buffer: Buffer): any {
-    const [schema, snapshot] = PatchPack.decode(buffer)
-    this._schema = schema
+  public override decodeSnapshot(buffer: Buffer): unknown {
+    const envelope = decodeValue(buffer)
+    if (!Array.isArray(envelope) || envelope.length !== 2) { throw Error("Invalid LightSerializer snapshot") }
+    const [schema, snapshot]: unknown[] = envelope
+    if (schema === null || typeof schema !== "object" || Object.getPrototypeOf(schema) !== Object.prototype) {
+      throw Error("Invalid LightSerializer schema")
+    }
+    const paths = new Map<number, readonly string[]>()
+    for (const item of Object.values(schema) as unknown[]) {
+      if (item === null || typeof item !== "object" || !("index" in item) || !("props" in item) ||
+          typeof item.index !== "number" || !Number.isSafeInteger(item.index) || item.index < 0 ||
+          paths.has(item.index) || !Array.isArray(item.props) || item.props.some(prop => typeof prop !== "string")) {
+        throw Error("Invalid LightSerializer type descriptor")
+      }
+      paths.set(item.index, item.props)
+    }
+    this.receivedPaths = paths
     return snapshot
   }
 }

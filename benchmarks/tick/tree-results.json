@@ -1,0 +1,1064 @@
+{
+  "node": "v26.13.1",
+  "cpu": "Apple M5 Pro",
+  "colyseusVersion": "5.0.52",
+  "samples": 6,
+  "output": [
+    {
+      "scenario": "encoder/steady-tick/mut10",
+      "colyseus": {
+        "medianMs": 0.001059125,
+        "iqrMs": 0.000021455000000000085,
+        "bytesPerTick": 100,
+        "runs": [
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00106479,
+            "reps": [
+              0.00120394,
+              0.00105454,
+              0.00106479,
+              0.00107227,
+              0.00106788,
+              0.00102995,
+              0.00104251
+            ],
+            "gc": {
+              "count": 3,
+              "totalMs": 0.155,
+              "majorMs": 0,
+              "minorMs": 0.155
+            },
+            "gcMsPerKOp": 0.004429,
+            "heapDeltaKb": -43,
+            "bytesPerOp": 100,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00105346,
+            "reps": [
+              0.00118763,
+              0.00105346,
+              0.00103398,
+              0.00105251,
+              0.00108534,
+              0.00109463,
+              0.00100359
+            ],
+            "gc": {
+              "count": 3,
+              "totalMs": 0.143,
+              "majorMs": 0,
+              "minorMs": 0.143
+            },
+            "gcMsPerKOp": 0.004086,
+            "heapDeltaKb": -42.9,
+            "bytesPerOp": 100,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00109267,
+            "reps": [
+              0.00124005,
+              0.00112236,
+              0.00107434,
+              0.00110322,
+              0.00109267,
+              0.00108993,
+              0.0010905
+            ],
+            "gc": {
+              "count": 3,
+              "totalMs": 0.17,
+              "majorMs": 0,
+              "minorMs": 0.17
+            },
+            "gcMsPerKOp": 0.004857,
+            "heapDeltaKb": -43,
+            "bytesPerOp": 100,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00104407,
+            "reps": [
+              0.00118445,
+              0.00104407,
+              0.00104022,
+              0.00107468,
+              0.00105977,
+              0.00102612,
+              0.00103934
+            ],
+            "gc": {
+              "count": 3,
+              "totalMs": 0.148,
+              "majorMs": 0,
+              "minorMs": 0.148
+            },
+            "gcMsPerKOp": 0.004229,
+            "heapDeltaKb": -43,
+            "bytesPerOp": 100,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.0010689,
+            "reps": [
+              0.00126396,
+              0.0010689,
+              0.00105731,
+              0.00106848,
+              0.0011338,
+              0.00115771,
+              0.00104462
+            ],
+            "gc": {
+              "count": 3,
+              "totalMs": 0.18,
+              "majorMs": 0,
+              "minorMs": 0.18
+            },
+            "gcMsPerKOp": 0.005143,
+            "heapDeltaKb": -52.4,
+            "bytesPerOp": 100,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00103033,
+            "reps": [
+              0.00117318,
+              0.00103033,
+              0.00102417,
+              0.00104184,
+              0.00104675,
+              0.00101177,
+              0.00101639
+            ],
+            "gc": {
+              "count": 3,
+              "totalMs": 0.155,
+              "majorMs": 0,
+              "minorMs": 0.155
+            },
+            "gcMsPerKOp": 0.004429,
+            "heapDeltaKb": -39.3,
+            "bytesPerOp": 100,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          }
+        ]
+      },
+      "baseline": {
+        "medianMs": 0.002557565,
+        "iqrMs": 0.000060642500000000245,
+        "bytesPerTick": 101,
+        "runs": [
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00260018,
+            "reps": [
+              0.00318824,
+              0.00274748,
+              0.00260046,
+              0.00259707,
+              0.00260018,
+              0.00258652,
+              0.00257459
+            ],
+            "gc": {
+              "count": 9,
+              "totalMs": 0.64,
+              "majorMs": 0,
+              "minorMs": 0.64
+            },
+            "gcMsPerKOp": 0.01829,
+            "heapDeltaKb": 27.5,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00256416,
+            "reps": [
+              0.00309633,
+              0.00280647,
+              0.00266652,
+              0.00256416,
+              0.00249989,
+              0.00250468,
+              0.00250514
+            ],
+            "gc": {
+              "count": 9,
+              "totalMs": 0.508,
+              "majorMs": 0,
+              "minorMs": 0.508
+            },
+            "gcMsPerKOp": 0.01451,
+            "heapDeltaKb": 27.8,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00244972,
+            "reps": [
+              0.0028996,
+              0.00258554,
+              0.00244366,
+              0.00246325,
+              0.00244972,
+              0.00243047,
+              0.00240863
+            ],
+            "gc": {
+              "count": 9,
+              "totalMs": 0.503,
+              "majorMs": 0,
+              "minorMs": 0.503
+            },
+            "gcMsPerKOp": 0.01437,
+            "heapDeltaKb": 27.5,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00252372,
+            "reps": [
+              0.00297959,
+              0.00263058,
+              0.0024268,
+              0.00254222,
+              0.00252372,
+              0.00251014,
+              0.00252285
+            ],
+            "gc": {
+              "count": 9,
+              "totalMs": 0.507,
+              "majorMs": 0,
+              "minorMs": 0.507
+            },
+            "gcMsPerKOp": 0.01449,
+            "heapDeltaKb": 27.5,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00260712,
+            "reps": [
+              0.00300558,
+              0.00273388,
+              0.00272635,
+              0.00260712,
+              0.00259893,
+              0.00254704,
+              0.00251605
+            ],
+            "gc": {
+              "count": 9,
+              "totalMs": 0.587,
+              "majorMs": 0,
+              "minorMs": 0.587
+            },
+            "gcMsPerKOp": 0.01677,
+            "heapDeltaKb": 27.5,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00255097,
+            "reps": [
+              0.00308502,
+              0.00284073,
+              0.00266655,
+              0.00255097,
+              0.00251658,
+              0.00252189,
+              0.00247853
+            ],
+            "gc": {
+              "count": 9,
+              "totalMs": 0.504,
+              "majorMs": 0,
+              "minorMs": 0.504
+            },
+            "gcMsPerKOp": 0.0144,
+            "heapDeltaKb": 27.5,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          }
+        ]
+      },
+      "mosx": {
+        "medianMs": 0.0025924,
+        "iqrMs": 0.00006250500000000003,
+        "bytesPerTick": 101,
+        "runs": [
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00260266,
+            "reps": [
+              0.00290816,
+              0.00275945,
+              0.00260266,
+              0.00263927,
+              0.00259108,
+              0.00260264,
+              0.00258697
+            ],
+            "gc": {
+              "count": 8,
+              "totalMs": 0.417,
+              "majorMs": 0,
+              "minorMs": 0.417
+            },
+            "gcMsPerKOp": 0.01191,
+            "heapDeltaKb": 32.3,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00253581,
+            "reps": [
+              0.00287827,
+              0.00269393,
+              0.00253581,
+              0.00253772,
+              0.00249128,
+              0.00252857,
+              0.00252124
+            ],
+            "gc": {
+              "count": 8,
+              "totalMs": 0.429,
+              "majorMs": 0,
+              "minorMs": 0.429
+            },
+            "gcMsPerKOp": 0.01226,
+            "heapDeltaKb": 37.3,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00258214,
+            "reps": [
+              0.00301788,
+              0.00282514,
+              0.00264172,
+              0.00258214,
+              0.0025173,
+              0.00257052,
+              0.00255639
+            ],
+            "gc": {
+              "count": 8,
+              "totalMs": 0.427,
+              "majorMs": 0,
+              "minorMs": 0.427
+            },
+            "gcMsPerKOp": 0.0122,
+            "heapDeltaKb": 32.3,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00264072,
+            "reps": [
+              0.00295442,
+              0.00275543,
+              0.00259058,
+              0.002687,
+              0.00261098,
+              0.0026217,
+              0.00264072
+            ],
+            "gc": {
+              "count": 8,
+              "totalMs": 0.444,
+              "majorMs": 0,
+              "minorMs": 0.444
+            },
+            "gcMsPerKOp": 0.01269,
+            "heapDeltaKb": 32.3,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00255987,
+            "reps": [
+              0.00291642,
+              0.00272476,
+              0.00249843,
+              0.00258362,
+              0.00252226,
+              0.00254016,
+              0.00255987
+            ],
+            "gc": {
+              "count": 8,
+              "totalMs": 0.442,
+              "majorMs": 0,
+              "minorMs": 0.442
+            },
+            "gcMsPerKOp": 0.01263,
+            "heapDeltaKb": 37,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut10",
+            "unit": "ms/tick",
+            "value": 0.00263637,
+            "reps": [
+              0.00297112,
+              0.00278282,
+              0.00263637,
+              0.00263029,
+              0.00258491,
+              0.00265496,
+              0.00257487
+            ],
+            "gc": {
+              "count": 8,
+              "totalMs": 0.408,
+              "majorMs": 0,
+              "minorMs": 0.408
+            },
+            "gcMsPerKOp": 0.01166,
+            "heapDeltaKb": 37.1,
+            "bytesPerOp": 101,
+            "iterations": 5000,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "encoder/steady-tick/mut100",
+      "colyseus": {
+        "medianMs": 0.01123645,
+        "iqrMs": 0.0002389249999999992,
+        "bytesPerTick": 1073,
+        "runs": [
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0108451,
+            "reps": [
+              0.0118961,
+              0.0109432,
+              0.0108522,
+              0.0108309,
+              0.0108069,
+              0.010772,
+              0.0108451
+            ],
+            "gc": {
+              "count": 6,
+              "totalMs": 0.215,
+              "majorMs": 0,
+              "minorMs": 0.215
+            },
+            "gcMsPerKOp": 0.02048,
+            "heapDeltaKb": 39.9,
+            "bytesPerOp": 1073,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0113369,
+            "reps": [
+              0.012433,
+              0.0114018,
+              0.0113129,
+              0.0112975,
+              0.0113369,
+              0.0113068,
+              0.0118714
+            ],
+            "gc": {
+              "count": 6,
+              "totalMs": 0.238,
+              "majorMs": 0,
+              "minorMs": 0.238
+            },
+            "gcMsPerKOp": 0.02267,
+            "heapDeltaKb": 40.1,
+            "bytesPerOp": 1073,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0112625,
+            "reps": [
+              0.0123021,
+              0.01134,
+              0.0112625,
+              0.0112352,
+              0.0112489,
+              0.0112704,
+              0.0112012
+            ],
+            "gc": {
+              "count": 6,
+              "totalMs": 0.225,
+              "majorMs": 0,
+              "minorMs": 0.225
+            },
+            "gcMsPerKOp": 0.02143,
+            "heapDeltaKb": 34.1,
+            "bytesPerOp": 1073,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0109736,
+            "reps": [
+              0.0120903,
+              0.0110659,
+              0.0109764,
+              0.0109278,
+              0.0109618,
+              0.0109736,
+              0.0109448
+            ],
+            "gc": {
+              "count": 6,
+              "totalMs": 0.217,
+              "majorMs": 0,
+              "minorMs": 0.217
+            },
+            "gcMsPerKOp": 0.02067,
+            "heapDeltaKb": 39.9,
+            "bytesPerOp": 1073,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0112104,
+            "reps": [
+              0.0121662,
+              0.0112372,
+              0.0111752,
+              0.0111625,
+              0.0112567,
+              0.0112104,
+              0.0111795
+            ],
+            "gc": {
+              "count": 6,
+              "totalMs": 0.214,
+              "majorMs": 0,
+              "minorMs": 0.214
+            },
+            "gcMsPerKOp": 0.02038,
+            "heapDeltaKb": 39.9,
+            "bytesPerOp": 1073,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "encoder/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0112748,
+            "reps": [
+              0.0123851,
+              0.0112896,
+              0.0112603,
+              0.0114506,
+              0.0112748,
+              0.0112426,
+              0.0111443
+            ],
+            "gc": {
+              "count": 6,
+              "totalMs": 0.236,
+              "majorMs": 0,
+              "minorMs": 0.236
+            },
+            "gcMsPerKOp": 0.02248,
+            "heapDeltaKb": 39.9,
+            "bytesPerOp": 1073,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          }
+        ]
+      },
+      "baseline": {
+        "medianMs": 0.0272734,
+        "iqrMs": 0.0007875500000000014,
+        "bytesPerTick": 958,
+        "runs": [
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0269051,
+            "reps": [
+              0.0275449,
+              0.0263742,
+              0.026198,
+              0.0262226,
+              0.0271074,
+              0.0269051,
+              0.0274498
+            ],
+            "gc": {
+              "count": 18,
+              "totalMs": 0.924,
+              "majorMs": 0,
+              "minorMs": 0.924
+            },
+            "gcMsPerKOp": 0.088,
+            "heapDeltaKb": 74.9,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0275777,
+            "reps": [
+              0.0286052,
+              0.0275666,
+              0.0275777,
+              0.0274254,
+              0.0275665,
+              0.0276256,
+              0.0277313
+            ],
+            "gc": {
+              "count": 18,
+              "totalMs": 0.883,
+              "majorMs": 0,
+              "minorMs": 0.883
+            },
+            "gcMsPerKOp": 0.0841,
+            "heapDeltaKb": 74.9,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0269691,
+            "reps": [
+              0.0289469,
+              0.0273336,
+              0.0270459,
+              0.0267222,
+              0.026884,
+              0.0267846,
+              0.0269691
+            ],
+            "gc": {
+              "count": 18,
+              "totalMs": 0.951,
+              "majorMs": 0,
+              "minorMs": 0.951
+            },
+            "gcMsPerKOp": 0.09057,
+            "heapDeltaKb": 74.9,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0277759,
+            "reps": [
+              0.02826,
+              0.0269531,
+              0.0268658,
+              0.0270407,
+              0.0279847,
+              0.0277759,
+              0.0278235
+            ],
+            "gc": {
+              "count": 18,
+              "totalMs": 1.028,
+              "majorMs": 0,
+              "minorMs": 1.028
+            },
+            "gcMsPerKOp": 0.0979,
+            "heapDeltaKb": 74.9,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0269287,
+            "reps": [
+              0.0277574,
+              0.0269287,
+              0.0271802,
+              0.0268051,
+              0.027431,
+              0.0263986,
+              0.0263852
+            ],
+            "gc": {
+              "count": 18,
+              "totalMs": 1.048,
+              "majorMs": 0,
+              "minorMs": 1.048
+            },
+            "gcMsPerKOp": 0.09981,
+            "heapDeltaKb": 74.9,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0279724,
+            "reps": [
+              0.0289677,
+              0.0278957,
+              0.0278915,
+              0.0280681,
+              0.0281841,
+              0.0279724,
+              0.0279722
+            ],
+            "gc": {
+              "count": 18,
+              "totalMs": 0.89,
+              "majorMs": 0,
+              "minorMs": 0.89
+            },
+            "gcMsPerKOp": 0.08476,
+            "heapDeltaKb": 74.9,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          }
+        ]
+      },
+      "mosx": {
+        "medianMs": 0.025108600000000002,
+        "iqrMs": 0.0012546499999999995,
+        "bytesPerTick": 958,
+        "runs": [
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.024978,
+            "reps": [
+              0.0263808,
+              0.0248634,
+              0.0250487,
+              0.0247556,
+              0.024978,
+              0.0248931,
+              0.025015
+            ],
+            "gc": {
+              "count": 15,
+              "totalMs": 0.783,
+              "majorMs": 0,
+              "minorMs": 0.783
+            },
+            "gcMsPerKOp": 0.07457,
+            "heapDeltaKb": 75.5,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0252392,
+            "reps": [
+              0.0272508,
+              0.0257283,
+              0.0250566,
+              0.025905,
+              0.0252392,
+              0.0247633,
+              0.0249697
+            ],
+            "gc": {
+              "count": 15,
+              "totalMs": 1.001,
+              "majorMs": 0,
+              "minorMs": 1.001
+            },
+            "gcMsPerKOp": 0.09533,
+            "heapDeltaKb": 75.5,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0263191,
+            "reps": [
+              0.0277606,
+              0.0263176,
+              0.0261425,
+              0.0260539,
+              0.0263191,
+              0.0263353,
+              0.0266313
+            ],
+            "gc": {
+              "count": 15,
+              "totalMs": 0.754,
+              "majorMs": 0,
+              "minorMs": 0.754
+            },
+            "gcMsPerKOp": 0.07181,
+            "heapDeltaKb": 75.5,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0247333,
+            "reps": [
+              0.0261739,
+              0.0247066,
+              0.0246599,
+              0.0246278,
+              0.0247333,
+              0.024746,
+              0.0251185
+            ],
+            "gc": {
+              "count": 15,
+              "totalMs": 0.703,
+              "majorMs": 0,
+              "minorMs": 0.703
+            },
+            "gcMsPerKOp": 0.06695,
+            "heapDeltaKb": 76.7,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0246693,
+            "reps": [
+              0.0260341,
+              0.0245307,
+              0.0246539,
+              0.0243533,
+              0.0246693,
+              0.0248224,
+              0.0248813
+            ],
+            "gc": {
+              "count": 15,
+              "totalMs": 0.723,
+              "majorMs": 0,
+              "minorMs": 0.723
+            },
+            "gcMsPerKOp": 0.06886,
+            "heapDeltaKb": 75.5,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          },
+          {
+            "scenario": "mosx/steady-tick",
+            "variant": "mut100",
+            "unit": "ms/tick",
+            "value": 0.0266289,
+            "reps": [
+              0.0276163,
+              0.0262488,
+              0.02655,
+              0.0269957,
+              0.0266289,
+              0.0274496,
+              0.0262232
+            ],
+            "gc": {
+              "count": 15,
+              "totalMs": 0.861,
+              "majorMs": 0,
+              "minorMs": 0.861
+            },
+            "gcMsPerKOp": 0.082,
+            "heapDeltaKb": 75.5,
+            "bytesPerOp": 958,
+            "iterations": 1500,
+            "repsCount": 7,
+            "node": "v26.13.1",
+            "buildDir": "@colyseus/schema/build"
+          }
+        ]
+      }
+    }
+  ]
+}

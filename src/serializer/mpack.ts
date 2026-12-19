@@ -1,51 +1,26 @@
-import { PatchPack } from "patchpack"
+import { decodeValue, encodeValue } from "patchpack"
+import type { IReversibleJsonPatch, ITreeNode } from "../tracker/types"
+import { bufferFrom, Serializer } from "."
+import { appendPatchValues, isPointer, patchOpcode, readPatchOpcode, readPatchValues } from "./patch-envelope"
 
-import { ITreeNode, IReversibleJsonPatch } from "../internal"
-import { Serializer } from "."
-import { values } from "mobx"
-
-export class MPackSerializer extends Serializer {
-
-  public encodeSnapshot(value: any): Buffer {
-    return PatchPack.encode(values)
+export class MPackSerializer<T = unknown> extends Serializer<T> {
+  public override encodeSnapshot(value: unknown): Buffer {
+    return bufferFrom(encodeValue(value))
   }
 
-  public decodeSnapshot(buffer: Buffer): any {
-    return PatchPack.decode(buffer)
+  public override decodeSnapshot(buffer: Buffer): unknown {
+    return decodeValue(buffer)
   }
 
-  public encodePatch (patch: IReversibleJsonPatch, entry: ITreeNode): Buffer {
-
-    const op = ["add", "replace", "remove"].indexOf(patch.op)
-    const patchArr = [op, patch.path]
-
-    if ("value" in patch) {
-      patchArr.push(patch.value)
-    }
-
-    if ("oldValue" in patch) {
-      patchArr.push(patch.oldValue)
-    }
-
-    return PatchPack.encode(patchArr)
+  public override encodePatch(patch: IReversibleJsonPatch, _entry?: ITreeNode): Buffer {
+    const parts: unknown[] = [patchOpcode(patch.op), patch.path]
+    appendPatchValues(parts, patch)
+    return bufferFrom(encodeValue(parts))
   }
 
-  public decodePatch (buffer: Buffer): IReversibleJsonPatch {
-    const patchArr = PatchPack.decode(buffer).reverse()
-
-    const patch: IReversibleJsonPatch = {
-      op: ["add", "replace", "remove"][patchArr.pop()] as any,
-      path: patchArr.pop(),
-    }
-
-    if (patchArr.length && patch.op !== "remove") {
-      patch.value = patchArr.pop()
-    }
-
-    if (patchArr.length && patch.op !== "add") {
-      patch.oldValue = patchArr.pop()
-    }
-
-    return patch
+  public override decodePatch(buffer: Buffer): IReversibleJsonPatch {
+    const parts = decodeValue(buffer)
+    if (!Array.isArray(parts) || !isPointer(parts[1])) { throw Error("Invalid patch envelope") }
+    return readPatchValues(readPatchOpcode(parts[0]), parts[1], parts, 2)
   }
 }

@@ -1,5 +1,7 @@
 # Mosx API
 
+> Для Mosx 1.0 используйте [актуальную документацию](/mosx-api). Ниже сохранена справка для версии 0.8.
+
 ## Constructor
 
 When Mosx object created by extending of Mosx class it can set parent and tags in constructor:

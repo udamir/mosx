@@ -1,153 +1,66 @@
 # Mosx API
 
-## Constructor
-
-When Mosx object created by extending of Mosx class it can set parent and tags in constructor:
-```ts
-class Player extends Mosx {
-  constructor(owner, tags) {
-    // super (owner?: Mosx, tags: string | string[] = [])
-    super(owner, tags) 
-  }
-}
-```
-
-## Mosx.inject
-
-Object can be converted to Mosx object via inject method:
-```ts
-static inject(target: any, owner?: Mosx, tags: string | string[] = []): Mosx
-```
-
-::: tip
-you can use ```Mosx.inject``` to set parent or tags in constructor if @mx.Object was used
-:::
-
-Example: 
-```ts
-class Item {
-  constructor(owner: any, tags: string[]) {
-    Mosx.inject(this, owner, tags)
-  }
-}
-
-const item = new Item(null, [])
-console.log(item instanceof Mosx) 
-// true
-```
-
-## Mosx.new
-
-Alias for creation of Mosx object and set parent/tags
-```ts
-static new(Class: MosxClass, parent?: Mosx, tags: any = []): (...args)
-```
-
-Example:
-```ts
-// alias for create Item and set parent/tags
-// const i1 = new Item(data)
-// Mosx.setTag(i1, "111")
-// Mosx.setParent(i1, p1)
-
-const i1 = Mosx.new(Item, p1, "111")(data)
-```
-
-## Mosx.isParent
-
-Check if Mosx object has parent:
-```ts
- static isParent(target: Mosx, parent: Mosx): boolean 
-```
-
-## Mosx.getParent
-
-Get parent of Mosx object
-```ts
-  static getParent(target: Mosx): Mosx | null
-```
-
-## Mosx.setParent
-
-Set parent for Mosx object
-```ts
-  static setParent(target: Mosx, owner?: Mosx)
-```
-
-::: tip
-```Mosx.setParent``` also convert object to Mosx
-:::
-
-## Mosx.getSnapshot
-
-Get snapshot of Mosx object
-```ts
-  static getSnapshot(target: Mosx, tags?: string | string[], spy = false): any 
-```
+Import `Mosx` from `mosx`. Both [schema records](schema-api.md) and [decorated models](state-definition-examples.md) support snapshots and tracking.
 
 ## Mosx.createTracker
 
-Create tracker for Mosx object
+`Mosx.createTracker(root, options?)` returns an `IMosxBatchTracker`. Create it on a Mosx root without a virtual owner. Calling it again on the same active root returns the existing tracker. Choose the serializer and default reversible setting on the first call.
+
 ```ts
-  static createTracker(target: Mosx, params?: IMosxTrackerParams): IMosxTracker
+import { Mosx, SchemaSerializer } from "mosx"
+
+const tracker = Mosx.createTracker(root, {
+  serializer: SchemaSerializer,
+  reversible: true,
+})
 ```
 
-Tracker params are global for all listeners:
-```ts
-export interface IMosxTrackerParams {
-  reversible?: boolean
-  serializer?: Serializer
-}
-```
-
-Set ```reversible``` as true if you need to get oldValue in JsonPatch:
-```ts
-export interface IEncodedJsonPatch {
-  op: "replace" | "remove" | "add"
-  path: Path
-  value?: any // value is not available for remove operations
-  oldValue?: any // only if reversible enabled
-}
-```
-
-Set ```serializer``` if you need to get encoded patch in JsonPatch:
-```ts
-export interface IEncodedJsonPatch {
-  op: "replace" | "remove" | "add"
-  path: Path
-  value?: any // value is not available for remove operations
-  encoded?: Buffer // only if serializer set
-}
-```
+Without a serializer, listeners receive raw JSON patches. With `SchemaSerializer`, use one matching snapshot and subscription per stream. See [tracker options and disposal](tracker-api.md).
 
 ## Mosx.getTracker
 
-Get tracker of state tree
-```ts
-  static getTracker(target: Mosx): MosxTracker | null 
-```
+`Mosx.getTracker(target)` looks for a tracker on the object and its virtual owners. It returns `null` if none exists.
+
+## Mosx.getSnapshot
+
+`Mosx.getSnapshot(target, tags?, spy?)` returns the projected value as `unknown`. Pass a string or a list of tags. The default public view excludes private fields. Setting `spy` to true grants full visibility. Reserve it for trusted server code. Use the tracker's snapshot methods when sending binary state.
+
+## Mosx.batch
+
+`Mosx.batch(fn)` groups synchronous writes for computed values and returns the function's result. To group transport frames, use [tracker.batch](batch-delivery.md).
 
 ## Mosx.getTags
 
-Get tags of state tree node (Mosx object)
-```ts
-  static getTags(target: Mosx): Set<string> | null
-```
+`Mosx.getTags(target)` returns a copy of the effective tags or `null` for an unregistered object. Editing the returned set has no effect on subscriptions.
 
 ## Mosx.addTag
 
-Add tags to state tree node (Mosx object)
-```ts
-  static addTag(target: any, tags: string | string[]) 
-```
-
-::: tip
-```Mosx.addTag``` also convert target to Mosx
-:::
+`Mosx.addTag(target, tags)` grants one tag or a list of tags. A grant can expose an existing field to a matching subscriber immediately.
 
 ## Mosx.deleteTag
 
-Delete tag from state tree node (Mosx object)
-```ts
-  static deleteTag(target: Mosx, tag: string)
-```
+`Mosx.deleteTag(target, tag)` removes one tag. A subscriber that loses access receives the corresponding visibility changes.
+
+## Constructor
+
+A class extending `Mosx` can call `super(owner, tags)` to register a virtual owner and initial tags. Both arguments are optional. A class using `@mx.Object` can receive its tags after construction.
+
+## Mosx.inject
+
+`Mosx.inject(target, owner?, tags?)` attaches Mosx metadata and returns the same object. Declare tracked fields with decorators or the schema builder.
+
+## Mosx.new
+
+`Mosx.new(Model, owner?, tags?)(...args)` constructs a model with the supplied constructor arguments and registers ownership and tags.
+
+## Mosx.setParent
+
+`Mosx.setParent(target, owner)` sets the virtual owner. Omit the owner to detach. Ownership must remain acyclic. This operation does not move a child between physical tree paths.
+
+## Mosx.getParent
+
+`Mosx.getParent(target)` returns the immediate virtual owner or `null`.
+
+## Mosx.isParent
+
+`Mosx.isParent(target, candidate)` checks whether the candidate occurs anywhere in the target's virtual owner chain.
