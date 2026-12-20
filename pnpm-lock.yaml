@@ -15,6 +15,9 @@ importers:
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
+      github-buttons:
+        specifier: 2.33.1
+        version: 2.33.1
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -1082,6 +1085,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  github-buttons@2.33.1:
+    resolution: {integrity: sha512-T0yhQKV/qicsr4IH1Cwa7Oy0L9Q/nsG5m2OftH88+Sq9Ub+1chjnhl4D8bFN2RlB3s63IJv4zEqcF2vgO5TJiw==}
 
   hast-util-to-html@9.0.7:
     resolution: {integrity: sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA==}
@@ -2237,6 +2243,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  github-buttons@2.33.1: {}
 
   hast-util-to-html@9.0.7:
     dependencies:
